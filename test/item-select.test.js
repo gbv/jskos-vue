@@ -587,3 +587,32 @@ test.each([false, true])("controlled suggestions preserve hierarchy visibility (
   expect(w.emitted("select")[1][0].uri).toBe(parent.uri)
   expect(toggle.attributes("aria-expanded")).toBe("false")
 })
+
+test.each([false, true])("forwards reactive tree notation options (controlled: %s)", async (controlled) => {
+  const concept = { uri: "urn:notation", notation: ["N"], prefLabel: { en: "Name" } }
+  const w = mount(ItemSelect, {
+    props: {
+      treeConcepts: [concept],
+      selectedItems: controlled ? [concept] : null,
+      itemNameOptions: { showNotation: false },
+    },
+  })
+
+  await w.get(".jskos-vue-itemSelect-tree > button").trigger("click")
+  await flushPromises()
+  expect(w.find(".jskos-vue-itemName-notation").exists()).toBe(false)
+  expect(w.get(".jskos-vue-itemName").text()).toBe("Name")
+  expect(w.findComponent(ItemList).props("itemNameOptions")).toEqual({ showNotation: false })
+
+  if (controlled) {
+    expect(w.findComponent(ItemList).props("highlightByUri")).toEqual({ [concept.uri]: true })
+    expect(w.findComponent(ItemList).props("indicatorByUri")).toEqual({ [concept.uri]: true })
+    await w.get("[data-uri='urn:notation']").trigger("click")
+    expect(w.emitted("deselect")[0][0]).toEqual(concept)
+  }
+
+  await w.setProps({ itemNameOptions: { showNotation: true } })
+  expect(w.get(".jskos-vue-itemName-notation").text()).toBe("N")
+  await w.setProps({ itemNameOptions: {} })
+  expect(w.get(".jskos-vue-itemName-notation").text()).toBe("N")
+})

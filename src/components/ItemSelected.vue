@@ -120,7 +120,6 @@ const tagItemNameProps = computed(() => ({
   ...props.itemNameOptions,
   draggable: false,
   clickable: true,
-  showNotation: true,
   showLabel: true,
 }))
 
@@ -128,7 +127,6 @@ const listItemNameOptions = computed(() => ({
   ...props.itemNameOptions,
   clickable: false,
   draggable: false,
-  showNotation: true,
   showLabel: true,
 }))
 

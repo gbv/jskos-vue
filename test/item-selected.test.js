@@ -109,3 +109,15 @@ test("ItemSelected: list view supports removable + emits select via ItemList", a
   await nextTick()
   expect(items.map((i) => i.uri)).toEqual(["urn:y"])
 })
+
+test.each(["tags", "list", "table"])("ItemSelected %s respects reactive notation options and keeps the default", async (view) => {
+  const item = { uri: "urn:item", notation: ["N"], prefLabel: { en: "Name" } }
+  const w = mount(ItemSelected, { props: { modelValue: [item], view } })
+
+  expect(w.get(".jskos-vue-itemName-notation").text()).toBe("N")
+  await w.setProps({ itemNameOptions: { showNotation: false } })
+  expect(w.find(".jskos-vue-itemName-notation").exists()).toBe(false)
+  expect(w.text()).toContain("Name")
+  await w.setProps({ itemNameOptions: {} })
+  expect(w.get(".jskos-vue-itemName-notation").text()).toBe("N")
+})

@@ -237,16 +237,24 @@
     <a href="https://bartoc.org/en/node/20000">BARTOC data formats</a> (local data)
   </p>
   <div class="item-suggest-type-demo">
+    <label>
+      <input
+        v-model="formatScheme.DISPLAY.hideNotation"
+        type="checkbox">
+      Scheme DISPLAY.hideNotation
+    </label>
     <h3>Single selection</h3>
     <item-select
       :options="formatOptions"
       :tree-concepts="formatHierarchy"
       :selected-items="examples.itemSelect.singleSelected"
+      :item-name-options="formatItemNameOptions"
       @select="examples.itemSelect.singleSelected = [$event]"
       @deselect="examples.itemSelect.singleSelected = []">
       <template #selected>
         <item-selected
           v-model="examples.itemSelect.singleSelected"
+          :item-name-options="formatItemNameOptions"
           removable />
       </template>
     </item-select>
@@ -255,11 +263,13 @@
       :options="formatOptions"
       :tree-concepts="formatHierarchy"
       :selected-items="examples.itemSelect.multipleSelected"
+      :item-name-options="formatItemNameOptions"
       @select="examples.itemSelect.multipleSelected.push($event)"
       @deselect="examples.itemSelect.multipleSelected = examples.itemSelect.multipleSelected.filter(item => item.uri !== $event.uri)">
       <template #selected>
         <item-selected
           v-model="examples.itemSelect.multipleSelected"
+          :item-name-options="formatItemNameOptions"
           removable />
       </template>
     </item-select>
@@ -476,7 +486,7 @@
 </template>
 
 <script setup>
-import { reactive } from "vue"
+import { computed, reactive } from "vue"
 import * as jskos from "jskos-tools"
 import { Tab } from "jskos-vue-tabs"
 import { cdk } from "cocoda-sdk"
@@ -601,6 +611,10 @@ for (const item of formatOptions) {
   }
 }
 const formatHierarchy = formatOptions.filter(item => item.topConceptOf)
+const formatScheme = reactive({ DISPLAY: { hideNotation: false } })
+const formatItemNameOptions = computed(() => ({
+  showNotation: !formatScheme.DISPLAY.hideNotation,
+}))
 
 const examples = reactive({
   detailed: {

@@ -74,6 +74,7 @@ const props = defineProps({
   types: { type: Array, default: null },
 
   selectedItems: { type: Array, default: null },
+  itemNameOptions: { type: Object, default: () => ({}) },
 
   // Optional ConceptTree picker
   treeConcepts: { type: Array, default: null },
@@ -101,12 +102,16 @@ const treeCollapsed = ref(true)
 const controlled = computed(() => props.selectedItems !== null)
 const treeListOptions = computed(() => {
   if (!controlled.value) {
-    return {}
+    return { itemNameOptions: props.itemNameOptions }
   }
   const selected = Object.fromEntries(
     props.selectedItems.filter(item => item?.uri).map(item => [item.uri, true]),
   )
-  return { highlightByUri: selected, indicatorByUri: selected }
+  return {
+    itemNameOptions: props.itemNameOptions,
+    highlightByUri: selected,
+    indicatorByUri: selected,
+  }
 })
 
 // Cache last suggestion items by URI so we can emit full objects, not only { uri }

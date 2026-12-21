@@ -19,8 +19,9 @@ Combine it with [ItemSelected](./ItemSelected) to display and remove selected va
 - `types` *array, default `null`* — optional JSKOS type resources forwarded to
   `ItemSuggest`. All types are selected initially and whenever this array changes.
 
-- `selectedItems` *array, default `null`* — selected JSKOS items supplied by the
-  application. Pass an array (including an empty array) to enable controlled selection.
+- `selectedItems` *array, default `null`* — selected JSKOS items supplied by the application. Pass an array (including an empty array) to enable controlled selection.
+
+- `itemNameOptions` *object, default `{}`* — props forwarded to [`ItemName`](./ItemName) for hierarchy items via `ConceptTree`, including `showNotation`.
 
 - `resolve` *function* — optional async resolver to turn a selected **URI** into a full JSKOS item object  when it is not available in the internal suggestion cache. Default is based on `options` (if set) or on `registry.getConcepts` (if available).
 
@@ -79,6 +80,7 @@ Before emitting `select`, items are normalized:
 `ItemSuggest` emits only `{ uri }`. `ItemSelect` caches the current suggestion result set so it can emit
 a full object when available. If the URI is not cached, `resolve(uri)` can provide the item.
 Labels already returned by a remote OpenSearch Suggest service are preserved as provided by that service.
+The application can pass `{ showNotation: !scheme.DISPLAY?.hideNotation }` as `itemNameOptions` to both `ItemSelect` and `ItemSelected`.
 
 Type filtering follows the behavior described in [ItemSuggest](./ItemSuggest).
 
@@ -112,7 +114,7 @@ See [ItemSuggest](./ItemSuggest) for styling of dropdown and [ConceptTree](./Con
 import ItemSelect from "../../src/components/ItemSelect.vue"
 import ItemSelected from "../../src/components/ItemSelected.vue"
 import ItemName from "../../src/components/ItemName.vue"
-import { ref, reactive, onMounted } from "vue"
+import { ref, reactive, computed, onMounted } from "vue"
 import * as jskos from "jskos-tools"
 import { cdk } from "cocoda-sdk"
 // Local options with types
@@ -176,6 +178,11 @@ const hierarchy = [documentConcept]
 const hierarchyOptions = [documentConcept, html]
 const singleSelected = ref([html])
 const multipleSelected = ref([])
+// Simulate a display setting supplied by the consuming application.
+const hierarchyScheme = reactive({ DISPLAY: { hideNotation: false } })
+const hierarchyItemNameOptions = computed(() => ({
+  showNotation: !hierarchyScheme.DISPLAY.hideNotation,
+}))
 </script>
 
 <h3>Local options with type filter</h3>
@@ -209,14 +216,19 @@ const multipleSelected = ref([])
 </item-select>
 
 <h3>Controlled single selection</h3>
+<label>
+  <input v-model="hierarchyScheme.DISPLAY.hideNotation" type="checkbox">
+  Scheme DISPLAY.hideNotation
+</label>
 <item-select
   :options="hierarchyOptions"
   :tree-concepts="hierarchy"
   :selected-items="singleSelected"
+  :item-name-options="hierarchyItemNameOptions"
   @select="singleSelected = [$event]"
   @deselect="singleSelected = []">
   <template #selected>
-    <item-selected v-model="singleSelected" removable />
+    <item-selected v-model="singleSelected" :item-name-options="hierarchyItemNameOptions" removable />
   </template>
 </item-select>
 
@@ -225,10 +237,11 @@ const multipleSelected = ref([])
   :options="hierarchyOptions"
   :tree-concepts="hierarchy"
   :selected-items="multipleSelected"
+  :item-name-options="hierarchyItemNameOptions"
   @select="multipleSelected.push($event)"
   @deselect="multipleSelected = multipleSelected.filter(item => item.uri !== $event.uri)">
   <template #selected>
-    <item-selected v-model="multipleSelected" removable />
+    <item-selected v-model="multipleSelected" :item-name-options="hierarchyItemNameOptions" removable />
   </template>
 </item-select>
 :::

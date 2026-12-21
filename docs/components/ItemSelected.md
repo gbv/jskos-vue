@@ -16,9 +16,10 @@ Uses [`ItemName`](./ItemName) to display items.
   Use watch option `{ deep: true }` to get change events.
 - `view` *string, default `"tags"`* — display mode: `"tags" | "table" | "list"`
 - `orderable` *boolean, default `false`* — show move up/down buttons in `table` view
-- `itemNameOptions` *object, default `{ draggable: false }`* —  
+- `itemNameOptions` *object, default `{}`* —
   props forwarded to [`ItemName`](./ItemName)
-  - Field `draggable` is set to `false`, unless explicitly enabled
+  - `ItemSelected` sets `draggable` to `false`
+  - `showNotation: false` hides notation in tags, list, and table views
 - `removable` *boolean, default `false`* — if `true`, show a remove icon in `view="list"` (like Cocoda)
 - `removeable` *boolean, default `false`* — legacy spelling, treated like `removable`
   
