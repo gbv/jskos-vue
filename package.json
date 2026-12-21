@@ -21,7 +21,7 @@
     "dev": "vite --port 4310",
     "build": "vite build",
     "build-app": "BUILD_MODE=app npm run build",
-    "app": "npm run build-app; BUILD_MODE=app vite preview",
+    "app": "npm run build-app && BUILD_MODE=app vite preview",
     "examples": "http-server examples",
     "loc": "cloc $(git ls-files src test)",
     "lint": "eslint",

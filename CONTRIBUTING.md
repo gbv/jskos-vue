@@ -49,13 +49,32 @@ BASE=/dist/ npm run docs:build # documentation build with base path
 
 The documentation build will be in `docs/.vitepress/dist/`.
 
-A full example how to use jskos-vue without bundler is in `examples/browser.html` (also included in the documentation) and there is an additional example in `src/App.vue`. Running `make app` build the second into `examples/app`. Running `npm run examples` starts a web server to serve both examples at localhost.
+The demo in `src/App.vue` is used for component development and manual testing. `examples/browser.html` is a separate example that uses jskos-vue without a bundler.
 
 ## Examples
 
-Additional examples are located in directory `examples`. To serve them:
+To work on the demo with live reload at <http://localhost:4310/>:
 
 ```bash
+npm run dev
+```
+
+To build the demo into `examples/app/`:
+
+```bash
+npm run build-app
+```
+
+To build and preview it at <http://localhost:4173/>:
+
+```bash
+npm run app
+```
+
+To serve the built demo at <http://localhost:8080/app/> and the other examples from `examples/`:
+
+```bash
+npm run build-app
 npm run examples
 ```
 

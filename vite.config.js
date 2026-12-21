@@ -4,11 +4,12 @@ import { resolve } from "path"
 
 /**
  * Allow two different builds:
- * - `npm run build` builds the library
- * - `BUILD_MODE=app npm run build` builds the app (App.vue)
+ * - `npm run build` builds the library into dist/
+ * - `npm run build-app` builds App.vue into examples/app/
  *
- * Note that the destination folder `dist` will be emptied before each build.
+ * Each build empties only its own destination folder.
  */
+const appBuild = process.env.BUILD_MODE === "app"
 let build = {
   outDir: "dist",
   lib: {
@@ -31,14 +32,14 @@ let build = {
   },
 }
 
-if (process.env.BUILD_MODE === "app") {
+if (appBuild) {
   build = {
     outDir: "examples/app",
-    base: "",
   }
 }
 
 export default defineConfig({
+  base: appBuild ? "./" : undefined,
   plugins: [vue()],
   build,
 })
