@@ -29,6 +29,7 @@
   /* LoadingIndicator */
   --jskos-vue-loadingIndicator-primary-color: lightgray;
   --jskos-vue-loadingIndicator-secondary-color: blue;
+  --jskos-vue-loadingIndicator-overlay-bgColor: var(--jskos-vue-bgColor);
   /* QualifiedStatements */
   --jskos-vue-qualifiedStatements-fontWeight: 600;
   --jskos-vue-qualifiedStatements-gap: 0.75rem;
