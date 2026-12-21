@@ -1,5 +1,12 @@
 <template>
-  <div class="jskos-vue-itemSelect">
+  <div
+    class="jskos-vue-itemSelect"
+    :class="{ 'jskos-vue-itemSelect-controlled': controlled }">
+    <div
+      v-if="$slots.selected"
+      class="jskos-vue-itemSelect-selected">
+      <slot name="selected" />
+    </div>
     <!-- Typeahead dropdown (coming from ItemSuggest) -->
     <ItemSuggest
       v-if="searchForSuggest"
@@ -9,7 +16,7 @@
       :types="types"
       @select="onSuggestSelect" />
     
-    <slot />
+    <slot v-if="!controlled" />
 
     <!-- Optional picker: ConceptTree (browse & pick) -->
     <div
@@ -17,6 +24,7 @@
       class="jskos-vue-itemSelect-tree">
       <button
         type="button"
+        :aria-expanded="!treeCollapsed"
         @click="toggleTree">
         <arrow :direction="treeCollapsed ? 'right' : 'down'" />
         Hierarchy
@@ -26,11 +34,17 @@
         v-if="!treeCollapsed"
         ref="conceptTree"
         :concepts="treeConcepts"
-        :model-value="treeSelected"
+        :model-value="controlled ? null : treeSelected"
+        :item-list-options="treeListOptions"
         :registry="registry"
         :scheme="scheme"
         @select="onTreeSelect"
         @open="onTreeOpen" />
+    </div>
+    <div
+      v-if="controlled && $slots.default"
+      class="jskos-vue-itemSelect-content">
+      <slot />
     </div>
   </div>
 </template>
@@ -59,6 +73,8 @@ const props = defineProps({
   // Optional JSKOS type resources available as filters
   types: { type: Array, default: null },
 
+  selectedItems: { type: Array, default: null },
+
   // Optional ConceptTree picker
   treeConcepts: { type: Array, default: null },
   treeLoadNarrower: { type: Function, default: null },
@@ -75,13 +91,23 @@ const props = defineProps({
   scheme: { type: Object, default: null },
 })
 
-const emit = defineEmits(["select"])
+const emit = defineEmits(["select", "deselect"])
 const { prefLabel: contentPrefLabel } = useContentLanguage()
 
 const conceptTree = ref(null)
 const itemSuggest = ref(null)
-const treeSelected = ref(null) // highlighted/active concept in ConceptTree
+const treeSelected = ref(null) // active concept in legacy mode
 const treeCollapsed = ref(true)
+const controlled = computed(() => props.selectedItems !== null)
+const treeListOptions = computed(() => {
+  if (!controlled.value) {
+    return {}
+  }
+  const selected = Object.fromEntries(
+    props.selectedItems.filter(item => item?.uri).map(item => [item.uri, true]),
+  )
+  return { highlightByUri: selected, indicatorByUri: selected }
+})
 
 // Cache last suggestion items by URI so we can emit full objects, not only { uri }
 const cacheByUri = ref(Object.create(null))
@@ -202,9 +228,7 @@ const searchForSuggest = computed(() => {
 
 const hasTree = computed(() => props.treeConcepts?.length || props.registry?.getTop)
 
-// Keep the optional tree in step with the selected concept. The tree starts
-// collapsed, so opening it first gives Vue a tick to mount ConceptTree before
-// navigateToUri tries to expand and highlight the selected concept.
+// Legacy suggestion selection opens the tree and highlights the active concept.
 async function syncTreeTo(concept) {
   if (!hasTree.value || !concept?.uri) {
     return
@@ -212,6 +236,10 @@ async function syncTreeTo(concept) {
   treeSelected.value = concept
   treeCollapsed.value = false
   await nextTick()
+  await navigateTreeTo(concept)
+}
+
+async function navigateTreeTo(concept) {
   if (!conceptTree.value) {
     return
   }
@@ -223,7 +251,17 @@ async function syncTreeTo(concept) {
 
 async function toggleTree() {
   treeCollapsed.value = !treeCollapsed.value
-  if (!treeCollapsed.value && treeSelected.value?.uri) {
+  if (treeCollapsed.value) {
+    return
+  }
+  if (controlled.value) {
+    await nextTick()
+    const tree = conceptTree.value
+    const item = props.selectedItems.find(item => item?.uri)
+    if (item && controlled.value && tree === conceptTree.value && !treeCollapsed.value) {
+      await navigateTreeTo(item)
+    }
+  } else if (treeSelected.value?.uri) {
     await syncTreeTo(treeSelected.value)
   }
 }
@@ -258,13 +296,29 @@ async function itemFromUri(uri) {
 }
 
 // --- event handlers ---
+function selectControlled(concept) {
+  const selected = props.selectedItems.find(item => item?.uri === concept.uri)
+  if (selected) {
+    emit("deselect", selected)
+    return false
+  }
+  emit("select", concept)
+  return true
+}
+
 async function onSuggestSelect(ev) {
   const uri = ev?.uri
   if (!uri) {
     return
   }
 
-  const concept = await itemFromUri(uri)
+  const concept = props.selectedItems?.find(item => item?.uri === uri) || await itemFromUri(uri)
+  if (controlled.value) {
+    if (selectControlled(concept) && !treeCollapsed.value) {
+      await navigateTreeTo(concept)
+    }
+    return
+  }
   emit("select", concept)
 
   await syncTreeTo(concept)
@@ -277,6 +331,10 @@ async function onTreeSelect(ev) {
   }
 
   const concept = normalize(ev.item) || ev.item
+  if (controlled.value) {
+    selectControlled(concept)
+    return
+  }
   treeSelected.value = concept
   emit("select", concept)
 }
@@ -306,5 +364,23 @@ defineExpose({
   font-size: 100%;
   margin: 0;
   padding: 0;
+  cursor: pointer;
+}
+.jskos-vue-itemSelect-controlled {
+  flex-flow: row wrap;
+  align-items: center;
+}
+.jskos-vue-itemSelect-controlled > .jskos-vue-itemSuggest {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.jskos-vue-itemSelect-controlled > .jskos-vue-itemSelect-tree {
+  display: contents;
+}
+.jskos-vue-itemSelect-controlled > .jskos-vue-itemSelect-selected,
+.jskos-vue-itemSelect-controlled > .jskos-vue-itemSelect-content,
+.jskos-vue-itemSelect-controlled > .jskos-vue-itemSelect-tree > .jskos-vue-conceptTree {
+  flex: 0 0 100%;
+  min-width: 0;
 }
 </style>

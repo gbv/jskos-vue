@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, test, expect, vi } from "vitest"
 import { mount, flushPromises } from "@vue/test-utils"
-import { nextTick, reactive } from "vue"
+import { h, nextTick, reactive } from "vue"
 import ItemName from "../src/components/ItemName.vue"
 import ItemSelect from "../src/components/ItemSelect.vue"
+import ItemSelected from "../src/components/ItemSelected.vue"
+import ItemList from "../src/components/ItemList.vue"
 import * as jskos from "jskos-tools"
 
 const languageOptions = [
@@ -437,4 +439,151 @@ test("uses resolve when selected URI is not in cache", async () => {
   expect(resolve).toHaveBeenCalledWith("urn:lang:en")
   expect(w.emitted("select")).toBeTruthy()
   expect(w.emitted("select")[0][0].uri).toBe("urn:lang:en")
+})
+
+const child = { uri: "urn:child", prefLabel: { en: "Child" }, broader: [{ uri: "urn:parent" }] }
+const parent = { uri: "urn:parent", prefLabel: { en: "Parent" }, narrower: [child] }
+
+function mountControlled(selectedItems) {
+  return mount(ItemSelect, {
+    props: { selectedItems, options: [parent, child], treeConcepts: [parent] },
+    global: { stubs: { ItemSuggest: TypeFilterSuggestStub } },
+    slots: {
+      selected: () => h(ItemSelected, { modelValue: selectedItems, removable: true }),
+    },
+  })
+}
+
+test("controlled single selection leaves the tree open for selection and deselection", async () => {
+  const w = mountControlled([{ ...parent }])
+  const toggle = w.get(".jskos-vue-itemSelect-tree > button")
+  await toggle.trigger("click")
+  await flushPromises()
+
+  await w.get("[data-uri='urn:parent']").trigger("click")
+  expect(w.emitted("deselect")[0][0]).toEqual(parent)
+  expect(w.emitted("select")).toBeUndefined()
+  expect(toggle.attributes("aria-expanded")).toBe("true")
+
+  await w.get(".jskos-vue-conceptTree-arrow").trigger("click")
+  await w.get("[data-uri='urn:child']").trigger("click")
+  expect(w.emitted("select")[0][0].uri).toBe(child.uri)
+  expect(toggle.attributes("aria-expanded")).toBe("true")
+  expect(w.findComponent(ItemList).exists()).toBe(true)
+  expect(w.props("selectedItems")).toEqual([parent])
+  await w.setProps({ selectedItems: [child] })
+  expect(w.findComponent(ItemList).props("highlightByUri")).toEqual({ [child.uri]: true })
+})
+
+test("controlled multiple selection and tag removal update the tree independently of expansion", async () => {
+  const selected = reactive([child])
+  const w = mountControlled(selected)
+  const toggle = w.get(".jskos-vue-itemSelect-tree > button")
+  expect(w.element.firstElementChild).toBe(w.get(".jskos-vue-itemSelect-selected").element)
+  await toggle.trigger("click")
+  await flushPromises()
+  expect(w.get("[data-uri='urn:child']").exists()).toBe(true)
+  expect(w.findComponent(ItemList).props("highlightByUri")).toEqual({ [child.uri]: true })
+  expect(w.emitted("select")).toBeUndefined()
+
+  const arrow = w.get(".jskos-vue-conceptTree-arrow .jskos-vue-arrow")
+  await arrow.trigger("click")
+  expect(w.find("[data-uri='urn:child']").exists()).toBe(false)
+  await arrow.trigger("click")
+  expect(w.emitted("select")).toBeUndefined()
+  expect(w.emitted("deselect")).toBeUndefined()
+
+  await w.get("[data-uri='urn:parent']").trigger("click")
+  expect(w.emitted("select")).toHaveLength(1)
+  expect(w.emitted("select")[0][0].uri).toBe(parent.uri)
+  expect(toggle.attributes("aria-expanded")).toBe("true")
+  expect(selected).toEqual([child])
+  selected.push(parent)
+  await nextTick()
+  expect(w.findComponent(ItemList).props("highlightByUri")).toEqual({
+    [child.uri]: true, [parent.uri]: true,
+  })
+  expect(w.findComponent(ItemList).props("indicatorByUri")).toEqual({
+    [child.uri]: true, [parent.uri]: true,
+  })
+  expect(w.get("[data-uri='urn:parent']").attributes("style")).toContain("background-color")
+  expect(w.get("[data-uri='urn:child']").attributes("style")).toContain("background-color")
+  await w.get(".jskos-vue-itemSelected-tag .jskos-vue-removeIcon").trigger("click")
+  expect(w.findComponent(ItemList).props("highlightByUri")).toEqual({ [parent.uri]: true })
+  expect(w.get("[data-uri='urn:child']").attributes("style")).not.toContain("background-color")
+  await w.get("[data-uri='urn:parent']").trigger("click")
+  expect(w.emitted("deselect")[0][0]).toEqual(parent)
+  expect(selected).toEqual([parent])
+
+  await toggle.trigger("click")
+  expect(selected).toEqual([parent])
+  await toggle.trigger("click")
+  await flushPromises()
+  expect(w.findComponent(ItemList).props("highlightByUri")).toEqual({ [parent.uri]: true })
+  expect(w.emitted("select")).toHaveLength(1)
+  expect(w.emitted("deselect")).toHaveLength(1)
+})
+
+test("reopening a controlled selection navigates once to the first selected item", async () => {
+  const navigateToUri = vi.fn(async () => true)
+  const w = mount(ItemSelect, {
+    props: {
+      options: [parent, child],
+      treeConcepts: [parent],
+      selectedItems: [child, parent],
+    },
+    global: {
+      stubs: {
+        ItemSuggest: TypeFilterSuggestStub,
+        ConceptTree: {
+          name: "ConceptTree",
+          template: "<div />",
+          methods: { navigateToUri },
+        },
+      },
+    },
+  })
+
+  await w.get(".jskos-vue-itemSelect-tree > button").trigger("click")
+  await flushPromises()
+
+  expect(navigateToUri).toHaveBeenCalledOnce()
+  expect(navigateToUri).toHaveBeenCalledWith(child, {
+    select: false,
+    onlyIfNotInView: true,
+  })
+})
+
+test.each([false, true])("controlled suggestions preserve hierarchy visibility (initially open: %s)", async (startsOpen) => {
+  const w = mountControlled([])
+  const suggest = w.findComponent(TypeFilterSuggestStub)
+  const toggle = w.get(".jskos-vue-itemSelect-tree > button")
+  await suggest.props("search")("child")
+  if (startsOpen) {
+    await toggle.trigger("click")
+  }
+  suggest.vm.$emit("select", { uri: child.uri })
+  await flushPromises()
+  const item = w.emitted("select")[0][0]
+  expect(item.uri).toBe(child.uri)
+  expect(toggle.attributes("aria-expanded")).toBe(String(startsOpen))
+  if (startsOpen) {
+    expect(w.get("[data-uri='urn:child']").exists()).toBe(true)
+  }
+  await w.setProps({ selectedItems: [item] })
+  suggest.vm.$emit("select", { uri: child.uri })
+  await flushPromises()
+  expect(w.emitted("deselect")[0][0]).toEqual(item)
+  expect(w.emitted("select")).toHaveLength(1)
+  expect(toggle.attributes("aria-expanded")).toBe(String(startsOpen))
+  if (startsOpen) {
+    await toggle.trigger("click")
+  }
+
+  // Picking an unselected suggestion must also leave a collapsed tree closed.
+  await suggest.props("search")("parent")
+  suggest.vm.$emit("select", { uri: parent.uri })
+  await flushPromises()
+  expect(w.emitted("select")[1][0].uri).toBe(parent.uri)
+  expect(toggle.attributes("aria-expanded")).toBe("false")
 })

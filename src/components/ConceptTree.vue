@@ -8,7 +8,7 @@
     }"
     :items="items"
     item-property="concept"
-    :highlight-by-uri="modelValue?.uri ? { [modelValue.uri]: true } : {}"
+    :highlight-by-uri="itemListOptions.highlightByUri ?? (modelValue?.uri ? { [modelValue.uri]: true } : {})"
     @select="$emit('select', $event); $emit('update:modelValue', $event.item)">
     <template #beforeItem="{ item }">
       <!-- Use divs for depth spacers so we can have visual lines for the hierarchy -->
@@ -134,6 +134,7 @@ const itemListRef = useTemplateRef("itemList")
 
 // reactive object of concept URIs to open status values
 const isOpen = reactive({})
+
 // recursively get all children (narrower) items for a concept, depending on open status
 const getChildrenItems = (item) => {
   let out = []
@@ -231,6 +232,24 @@ function scrollToUri(...args) {
   return itemListRef.value?.scrollToUri?.(...args)
 }
 
+// Local hierarchies can provide a complete path without a registry.
+function findLoadedPath(concepts, uri, seen = new Set()) {
+  for (const concept of concepts) {
+    if (!concept?.uri || seen.has(concept)) {
+      continue
+    }
+    if (jskos.compare(concept, { uri })) {
+      return [concept]
+    }
+    seen.add(concept)
+    const path = findLoadedPath(concept.narrower || [], uri, seen)
+    if (path) {
+      return [concept, ...path]
+    }
+  }
+  return null
+}
+
 // Navigate to a concept URI in the hierarchy.
 async function navigateToUri(uriOrConcept, { select = true, onlyIfNotInView = true } = {}) {
   const uri = typeof uriOrConcept === "string" ? uriOrConcept : uriOrConcept?.uri
@@ -255,30 +274,31 @@ async function navigateToUri(uriOrConcept, { select = true, onlyIfNotInView = tr
     return false
   }
 
-  // Find registry from top concepts
-  if (!registry.value?.getConcepts) {
-    return false
-  }
-
-  // Build parent chain target -> ... -> root
-  let chain = [{ uri }] // will become [root, ..., target]
-  try {
-    const fetchOne = async uri => await registry.value?.getConcepts({ concepts: [{ uri }] }).then(c => c?.[0])
-    let current = await fetchOne(uri)
-    const seen = new Set([uri])
-
-    while (current) {
-      const parentUri = (current.ancestors?.[0] || current.broader?.[0])?.uri
-      if (!parentUri || seen.has(parentUri)) {
-        break
-      }
-      seen.add(parentUri)
-      chain.push({ uri: parentUri })
-      current = await fetchOne(parentUri)
+  let chain = findLoadedPath(loadedConcepts.value, uri)
+  if (!chain) {
+    if (!registry.value?.getConcepts) {
+      return false
     }
-    chain.reverse()
-  } catch(e) {
-    return false
+    // Build parent chain target -> ... -> root using the registry.
+    chain = [{ uri }]
+    try {
+      const fetchOne = async uri => await registry.value?.getConcepts({ concepts: [{ uri }] }).then(c => c?.[0])
+      let current = await fetchOne(uri)
+      const seen = new Set([uri])
+
+      while (current) {
+        const parentUri = (current.ancestors?.[0] || current.broader?.[0])?.uri
+        if (!parentUri || seen.has(parentUri)) {
+          break
+        }
+        seen.add(parentUri)
+        chain.push({ uri: parentUri })
+        current = await fetchOne(parentUri)
+      }
+      chain.reverse()
+    } catch(e) {
+      return false
+    }
   }
 
   // Walk from root -> target, opening/loading narrower

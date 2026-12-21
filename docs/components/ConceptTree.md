@@ -17,6 +17,8 @@ Component to display a concept tree with hierarchy from concept field `narrower`
 - `registry` *object, default `null`* — Registry to load concepts from
 - `scheme` *object, default `null`* — Concept Scheme to load concepts from. Must have field `uri` or `identifier` at least.
 
+Use `itemListOptions.highlightByUri` to highlight multiple URIs (or an empty object to clear highlighting). An explicit map takes precedence over `modelValue` for highlighting. Pass `modelValue: null` if highlighted descendants should not prevent branches from collapsing. See the controlled selection examples in [ItemSelect](./ItemSelect).
+
 ## Concept loading
 
 Either `concepts` or both of `registry` and `scheme` are required to show the concept tree. If `registry` is not set, it is taken from internal field `_registry` or `inScheme[0]._registry` of the first concept. A registry object should have the following methods to load concepts from given scheme URI or concept URI:
@@ -49,7 +51,7 @@ The [methods of ItemList](./ItemList#methods) are exposed to be used on a compon
 
 ### navigateToUri
 
-Navigate to a concept in the hierarchy with loading missing concepts. If the concept is already rendered, it is scrolled to (and optionally selected). Otherwise the function tries to open the path from the top concepts down to the target using by loading narrower concepts. Returns a Promise with boolean `true` if navigation succeeded, `false` otherwise. Method arguments:
+Navigate to a concept in the hierarchy with loading missing concepts. If the concept is already rendered, it is scrolled to (and optionally selected). Otherwise the function tries to open the path from the top concepts down to the target using the loaded hierarchy or the registry. Returns a Promise with boolean `true` if navigation succeeded, `false` otherwise. Method arguments:
 
 - `uriOrConcept` *string | { uri: string }* — the concept URI to navigate to
 - `options` *object, optional*
@@ -60,11 +62,11 @@ Navigate to a concept in the hierarchy with loading missing concepts. If the con
 
 ### close
 
-Close an opened concept. Requires concept object with field `uri`. Note that parents of selected concepts cannot be closed.
+Close an opened concept. Requires concept object with field `uri`. Parents of the selected concept cannot be closed.
 
 ### collapse
 
-Close all opened concepts. Note that parents of selected concepts cannot be closed.
+Close all opened concepts. Parents of the selected concept cannot be closed.
 
 ## Events
 

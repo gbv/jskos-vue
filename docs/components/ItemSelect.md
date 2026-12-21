@@ -1,12 +1,12 @@
 # ItemSelect
 
-Pick [JSKOS item](https://gbv.github.io/jskos/#item) at a time via:
+Pick [JSKOS items](https://gbv.github.io/jskos/#item) via:
 
 - a typeahead dropdown (via [ItemSuggest](./ItemSuggest))
 - optional hierarchy browsing (via [ConceptTree](./ConceptTree))
 
-`ItemSelect` does **not** keep a selection list. It only emits the picked item.
-If you want to show/edit a list, combine it with [ItemSelected](./ItemSelected) in your app.
+`ItemSelect` emits selection events. The application owns the selected items.
+Combine it with [ItemSelected](./ItemSelected) to display and remove selected values.
 
 ## Props
 
@@ -18,6 +18,9 @@ If you want to show/edit a list, combine it with [ItemSelected](./ItemSelected) 
 
 - `types` *array, default `null`* — optional JSKOS type resources forwarded to
   `ItemSuggest`. All types are selected initially and whenever this array changes.
+
+- `selectedItems` *array, default `null`* — selected JSKOS items supplied by the
+  application. Pass an array (including an empty array) to enable controlled selection.
 
 - `resolve` *function* — optional async resolver to turn a selected **URI** into a full JSKOS item object  when it is not available in the internal suggestion cache. Default is based on `options` (if set) or on `registry.getConcepts` (if available).
 
@@ -56,11 +59,13 @@ See [concept loading of ConceptTree](./ConceptTree#concept-loading) for backgrou
 
 ## Slots
 
-The default slot is shown between input field and hierarchy.
+- Default slot — shown between the input and hierarchy in legacy mode, or below the controls and hierarchy in controlled mode.
+- `selected` — shown above the search and hierarchy controls, for example to display `ItemSelected` tags.
 
 ## Events
 
 - `select` — emitted when an item is picked (via typeahead or tree). Payload is usually a normalized item. If resolving is not possible, it may fall back to `{ uri }`.
+- `deselect` — emitted in controlled mode when a suggestion or tree row has the same URI as an already selected item. Payload is the corresponding item from `selectedItems`.
 
 ## Behavior notes
 
@@ -77,8 +82,15 @@ Labels already returned by a remote OpenSearch Suggest service are preserved as 
 
 Type filtering follows the behavior described in [ItemSuggest](./ItemSuggest).
 
-The hierarchy browser starts collapsed. Selecting via typeahead opens it and tries to show the
-selected concept. If the tree is closed and opened again, the selected concept is synced again.
+The hierarchy browser starts collapsed.
+
+- With `selectedItems: null` (legacy mode), choosing a suggestion opens the hierarchy and navigates to the selected concept. Reopening the hierarchy synchronizes it again.
+- With `selectedItems: []` or a populated array, selecting a new item emits `select`; selecting it again emits `deselect`. Selection leaves the hierarchy open or closed as it was. The application decides whether to keep one item or several.
+
+The application updates its own array in response to these events. All selected URIs
+are highlighted in the tree. Opening the hierarchy navigates to the first selected item
+when its path is available. Collapsing the hierarchy or a branch leaves the selection
+intact, and parent and child concepts can be selected independently.
 
 ## Methods
 
@@ -152,6 +164,18 @@ function addUnique(listRef, item) {
 const selected = ref([])
 const registry = cdk.initializeRegistry({ provider: "ConceptApi", api: "https://coli-conc.gbv.de/api/" })
 const scheme = { uri: "http://bartoc.org/en/node/241" }
+
+// Controlled selection with a local hierarchy
+const html = { uri: "urn:html", notation: ["HTML"], prefLabel: { en: "HTML" } }
+const documentConcept = {
+  uri: "urn:document",
+  prefLabel: { en: "Document" },
+  narrower: [html],
+}
+const hierarchy = [documentConcept]
+const hierarchyOptions = [documentConcept, html]
+const singleSelected = ref([html])
+const multipleSelected = ref([])
 </script>
 
 <h3>Local options with type filter</h3>
@@ -182,5 +206,29 @@ const scheme = { uri: "http://bartoc.org/en/node/241" }
   :scheme="scheme"
   @select="(item) => addUnique(selected, item)" >
   <item-selected v-model="selected" view="table" :orderable="true" />
+</item-select>
+
+<h3>Controlled single selection</h3>
+<item-select
+  :options="hierarchyOptions"
+  :tree-concepts="hierarchy"
+  :selected-items="singleSelected"
+  @select="singleSelected = [$event]"
+  @deselect="singleSelected = []">
+  <template #selected>
+    <item-selected v-model="singleSelected" removable />
+  </template>
+</item-select>
+
+<h3>Controlled multiple selection</h3>
+<item-select
+  :options="hierarchyOptions"
+  :tree-concepts="hierarchy"
+  :selected-items="multipleSelected"
+  @select="multipleSelected.push($event)"
+  @deselect="multipleSelected = multipleSelected.filter(item => item.uri !== $event.uri)">
+  <template #selected>
+    <item-selected v-model="multipleSelected" removable />
+  </template>
 </item-select>
 :::

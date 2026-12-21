@@ -134,3 +134,26 @@ test("ConceptTree navigateToUri loads narrower via registry.getNarrower", async 
     "http://test.org/1/1",
   ])
 })
+
+test("explicit highlights override modelValue; controlled highlights allow collapsing descendants", async () => {
+  const child = { uri: "urn:child", broader: [{ uri: "urn:parent" }] }
+  const parent = { uri: "urn:parent", narrower: [child] }
+  const tree = mountTree({ concepts: [parent], modelValue: child })
+
+  expect(await tree.vm.navigateToUri(child, { select: false })).toBe(true)
+  expect(tree.findComponent(ItemList).props("highlightByUri")).toEqual({ [child.uri]: true })
+  await tree.get(".jskos-vue-conceptTree-arrow").trigger("click")
+  expect(tree.find("[data-uri='urn:child']").exists()).toBe(true)
+
+  await tree.setProps({ itemListOptions: { highlightByUri: {} } })
+  expect(tree.findComponent(ItemList).props("highlightByUri")).toEqual({})
+  await tree.setProps({ itemListOptions: { highlightByUri: { [parent.uri]: true, [child.uri]: true } } })
+  await tree.get(".jskos-vue-conceptTree-arrow").trigger("click")
+  expect(tree.find("[data-uri='urn:child']").exists()).toBe(true)
+
+  await tree.setProps({ modelValue: null })
+  await tree.get(".jskos-vue-conceptTree-arrow").trigger("click")
+  expect(tree.find("[data-uri='urn:child']").exists()).toBe(false)
+  expect(tree.emitted("select")).toBeUndefined()
+  expect(tree.emitted("update:modelValue")).toBeUndefined()
+})

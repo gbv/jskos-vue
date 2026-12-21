@@ -232,6 +232,38 @@
       <span v-else>none</span>
     </small>
   </div>
+  <h2>ItemSelect - controlled selection with hierarchy</h2>
+  <p>
+    <a href="https://bartoc.org/en/node/20000">BARTOC data formats</a> (local data)
+  </p>
+  <div class="item-suggest-type-demo">
+    <h3>Single selection</h3>
+    <item-select
+      :options="formatOptions"
+      :tree-concepts="formatHierarchy"
+      :selected-items="examples.itemSelect.singleSelected"
+      @select="examples.itemSelect.singleSelected = [$event]"
+      @deselect="examples.itemSelect.singleSelected = []">
+      <template #selected>
+        <item-selected
+          v-model="examples.itemSelect.singleSelected"
+          removable />
+      </template>
+    </item-select>
+    <h3>Multiple selection</h3>
+    <item-select
+      :options="formatOptions"
+      :tree-concepts="formatHierarchy"
+      :selected-items="examples.itemSelect.multipleSelected"
+      @select="examples.itemSelect.multipleSelected.push($event)"
+      @deselect="examples.itemSelect.multipleSelected = examples.itemSelect.multipleSelected.filter(item => item.uri !== $event.uri)">
+      <template #selected>
+        <item-selected
+          v-model="examples.itemSelect.multipleSelected"
+          removable />
+      </template>
+    </item-select>
+  </div>
   <h2>
     ItemSuggest - DDC from API, with ItemDetails for selected
   </h2>
@@ -451,6 +483,7 @@ import { cdk } from "cocoda-sdk"
 import { useI18n } from "petite-vue-i18n"
 // Add ItemName plugin
 import ItemName from "./components/ItemName.vue"
+import formatData from "../docs/examples/bartoc-formats-concepts.ndjson?raw"
 
 const { locale: uiLocale } = useI18n({ useScope: "global" })
 
@@ -556,6 +589,18 @@ const localTypeOptions = [
     prefLabel: { en: "Berlin municipal archive", de: "Stadtarchiv Berlin" },
   },
 ]
+
+const formatOptions = formatData.trim().split("\n").map(line => JSON.parse(line))
+const formatsByUri = Object.fromEntries(formatOptions.map(item => [item.uri, item]))
+// Build narrower lists from the vocabulary's broader relations.
+for (const item of formatOptions) {
+  for (const { uri } of item.broader || []) {
+    const parent = formatsByUri[uri]
+    parent.narrower ||= []
+    parent.narrower.push(item)
+  }
+}
+const formatHierarchy = formatOptions.filter(item => item.topConceptOf)
 
 const examples = reactive({
   detailed: {
@@ -767,6 +812,8 @@ const examples = reactive({
   itemSelect: {
     selected: [],
     localSelected: null,
+    singleSelected: [formatsByUri["http://bartoc.org/en/Format/HTML"]],
+    multipleSelected: [],
   },
   qualifiedStatements: {
     item: null,
