@@ -1,3 +1,12 @@
+## 0.8.0
+
+- Improve hierarchical selection in ItemSelect, including controlled selection, deselection, and highlighting. (#56)
+- Allow ItemName display options in ItemSelect and ItemSelected. (#56)
+- Extend LoadingIndicator with an overlay and localized loading text. (#53)
+- Fix and document the development demo application. (#28)
+- Migrate interactive documentation examples to vitepress-plugin-sfc. (#50)
+- Update dependencies.
+
 ## 0.7.1
 
 - Fix highlighting of search queries containing regular expression characters in ItemSuggest. (#55)
