@@ -1,6 +1,7 @@
 import { defineConfig } from "vitepress"
-import { componentViewMarkdownPlugin } from 'vitepress-plugin-component'
+import { sfcPlugin, sfcVitePlugin } from "vitepress-plugin-sfc"
 import fs from "node:fs"
+import { fileURLToPath } from "node:url"
 const docsDir = "docs"
 
 const mdfiles = dir => fs.readdirSync(`./${docsDir}${dir}`)
@@ -34,12 +35,17 @@ export default defineConfig({
   description: "Vue 3 components and plugins for interaction with JSKOS data",
 
   base: process.env.BASE || "/",
-  lang: "en-US",
+  lang: "en",
 
   ignoreDeadLinks: 'localhostLinks',
   appearance:  "force-auto",
 
   vite: {
+    plugins: [sfcVitePlugin()],
+    ssr: { noExternal: ["vitepress-plugin-sfc"] },
+    resolve: {
+      alias: [{ find: /^jskos-vue$/, replacement: fileURLToPath(new URL("../../src/index.js", import.meta.url)) }],
+    },
     build: { target: "esnext" },
     esbuild: { target: "esnext" },
     optimizeDeps: {
@@ -77,6 +83,8 @@ export default defineConfig({
     },
   },
   markdown: {
-    config: (md) => { md.use(componentViewMarkdownPlugin) }
+    config: (md) => {
+      md.use(sfcPlugin)
+    }
   }
 })

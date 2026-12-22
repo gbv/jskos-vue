@@ -11,9 +11,9 @@ use the shared [content language selection](../utilities/useContentLanguage).
 
 ## Examples
 
-::: component-view
+::: sfc
 <script setup>
-import { LicenseInfo } from "../../src/index.js"
+import { LicenseInfo } from "jskos-vue"
 
 const item = {
   license: [
@@ -49,5 +49,7 @@ const item = {
 }
 </script>
 
+<template>
 <license-info :item="item" />
+</template>
 :::

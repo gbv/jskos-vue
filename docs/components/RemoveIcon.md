@@ -25,11 +25,12 @@ Small button component showing a “×” remove icon.
 
 ## Examples
 
-::: component-view
+::: sfc
 <script setup>
-  import { RemoveIcon } from "../../src/index.js"
+  import { RemoveIcon } from "jskos-vue"
   const onRemove = () => alert("remove clicked")
 </script>
+
 <template>
   <remove-icon @click="onRemove" /> (default) <br>
   <remove-icon aria-label="Remove item" @click="onRemove" /> (aria-label) <br>

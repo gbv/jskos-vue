@@ -88,9 +88,9 @@ Close all opened concepts. Parents of the selected concept cannot be closed.
 
 ## Example
 
-::: component-view
+::: sfc
 <script setup>
-import ConceptTree from "../../src/components/ConceptTree.vue"
+import { ConceptTree } from "jskos-vue"
 import { cdk } from "cocoda-sdk"
 import { useTemplateRef, ref } from "vue"
 
@@ -105,33 +105,30 @@ const scheme = {
 
 const selected = ref(null)
 const message = ref("")
-const conceptTree = useTemplateRef("conceptTree")
+const tree = useTemplateRef("conceptTree")
 </script>
 
 <template>
   <p>
-    <button @click="conceptTree.navigateToUri('https://www.ixtheo.de/classification/VB')">
+    <button @click="tree.navigateToUri('https://www.ixtheo.de/classification/VB')">
       Navigate to VB Hermeneutik ; Philosophie
     </button>
-    <button @click="conceptTree.collapse()">
+    <button @click="tree.collapse()">
       Collapse tree
     </button>
   </p>
-
   <p v-if="message">
     {{ message }}
   </p>
-
   <p v-if="selected?.uri">
     Selected: {{ selected.uri }}
-    <button @click="conceptTree.scrollToUri(selected.uri)">
+    <button @click="tree.scrollToUri(selected.uri)">
       Scroll to selected
     </button>
   </p>
   <p v-else>
     Please select a concept.
   </p>
-
   <concept-tree
     ref="conceptTree"
     v-model="selected"

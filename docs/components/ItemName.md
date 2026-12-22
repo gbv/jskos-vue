@@ -64,10 +64,10 @@ Another use case is showing item identifiers in [CURIE syntax](https://www.w3.or
 
 ## Examples
 
-::: component-view
+::: sfc
 <script setup>
 import { onBeforeUnmount, reactive } from "vue"
-import ItemName from "../../src/components/ItemName.vue"
+import { ItemName } from "jskos-vue"
 import * as jskos from "jskos-tools"
 
 const state = reactive({
@@ -116,6 +116,7 @@ const concepts = [
 ]
 </script>
 
+<template>
 <p>
   Change language:
   <span
@@ -134,4 +135,5 @@ const concepts = [
     <item-name :item="concept" />
   </li>
 </ul>
+</template>
 :::

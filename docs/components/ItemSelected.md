@@ -35,10 +35,10 @@ Uses [`ItemName`](./ItemName) to display items.
 
 ## Example
 
-::: component-view
+::: sfc
 <script setup>
 import { ref } from "vue"
-import ItemSelected from "../../src/components/ItemSelected.vue"
+import { ItemSelected } from "jskos-vue"
 const view = ref("tags")
 const orderable = ref(true)
 const removable = ref(true)
@@ -55,6 +55,7 @@ function onChange(ev) {
 }
 </script>
 
+<template>
 <p>
   View:
   <button v-for="v in ['tags','table','list']" :key="v" @click="view=v">{{ v }}</button>
@@ -65,7 +66,6 @@ function onChange(ev) {
     <input type="checkbox" v-model="removable"> removable
   </label>
 </p>
-
 <item-selected
  v-model="selected"
  :view="view"
@@ -73,4 +73,5 @@ function onChange(ev) {
  :removable="removable"
  @select="onSelect"
  @change="onChange" />
+</template>
 :::

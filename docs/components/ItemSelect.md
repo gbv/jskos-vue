@@ -109,13 +109,10 @@ See [ItemSuggest](./ItemSuggest) for styling of dropdown and [ConceptTree](./Con
 
 ## Examples
 
-::: component-view
+::: sfc
 <script setup>
-import ItemSelect from "../../src/components/ItemSelect.vue"
-import ItemSelected from "../../src/components/ItemSelected.vue"
-import ItemName from "../../src/components/ItemName.vue"
-import { ref, reactive, computed, onMounted } from "vue"
-import * as jskos from "jskos-tools"
+import { ItemSelect, ItemSelected, ItemName } from "jskos-vue"
+import { ref, reactive, computed } from "vue"
 import { cdk } from "cocoda-sdk"
 // Local options with types
 const types = [
@@ -185,6 +182,7 @@ const hierarchyItemNameOptions = computed(() => ({
 }))
 </script>
 
+<template>
 <h3>Local options with type filter</h3>
 <item-select
   :options="typedOptions"
@@ -198,14 +196,12 @@ const hierarchyItemNameOptions = computed(() => ({
     :item="typedSelected" />
   <span v-else>none</span>
 </p>
-
 <h3>Languages (local options)</h3>
 <item-select
   :options="languageOptions"
   placeholder="Pick a language…"
   @select="(item) => addUnique(languageSelected, item)" />
 <item-selected v-model="languageSelected" view="tags" />
-
 <h3>DDC (remote, with tree)</h3>
 <item-select
   placeholder="Search DDC…"
@@ -214,7 +210,6 @@ const hierarchyItemNameOptions = computed(() => ({
   @select="(item) => addUnique(selected, item)" >
   <item-selected v-model="selected" view="table" :orderable="true" />
 </item-select>
-
 <h3>Controlled single selection</h3>
 <label>
   <input v-model="hierarchyScheme.DISPLAY.hideNotation" type="checkbox">
@@ -231,7 +226,6 @@ const hierarchyItemNameOptions = computed(() => ({
     <item-selected v-model="singleSelected" :item-name-options="hierarchyItemNameOptions" removable />
   </template>
 </item-select>
-
 <h3>Controlled multiple selection</h3>
 <item-select
   :options="hierarchyOptions"
@@ -244,4 +238,5 @@ const hierarchyItemNameOptions = computed(() => ({
     <item-selected v-model="multipleSelected" :item-name-options="hierarchyItemNameOptions" removable />
   </template>
 </item-select>
+</template>
 :::

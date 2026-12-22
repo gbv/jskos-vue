@@ -50,9 +50,9 @@ Uses [ItemName](./ItemName). Also uses [dragAndDrop](../utilities/dragAndDrop) a
 
 ## Examples
 
-::: component-view
+::: sfc
 <script setup>
-import { ItemList } from "../../src/index.js"
+import { ItemList } from "jskos-vue"
 
 const concepts = []
 for (let i = 0; i <= 15; i += 1) {
@@ -89,7 +89,6 @@ const select = ({ item, row }) => {
       </template>
     </template>
   </item-list>
-
   <h3>rowMode = false, with itemNameOptions</h3>
   <item-list
     :items="concepts.slice(0, 5)"

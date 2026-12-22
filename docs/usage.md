@@ -112,13 +112,14 @@ See [useLocale](./utilities/useLocale) for UI messages and
 [useContentLanguage](./utilities/useContentLanguage) for JSKOS content.
 
 The following demo uses separate controls for the UI locale and content language. Select “Follow UI locale” to disable explicit content preferences.
+It requires a global Vue I18n instance and the localization styles from this documentation page.
 
-::: component-view
+::: sfc
 <script setup>
 import { onBeforeUnmount, onMounted, reactive, ref } from "vue"
 import { useI18n } from "petite-vue-i18n"
 import * as jskos from "jskos-tools"
-import { ItemName, LicenseInfo } from "../src/index.js"
+import { ItemName, LicenseInfo } from "jskos-vue"
 
 const { locale: uiLocale } = useI18n({ useScope: "global" })
 const ready = ref(false)
@@ -164,7 +165,7 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<ClientOnly>
+<template>
   <div
     v-if="ready"
     class="localization-example">
@@ -193,7 +194,7 @@ onBeforeUnmount(() => {
       </dd>
     </dl>
   </div>
-</ClientOnly>
+</template>
 :::
 
 [Vue I18n]: https://vue-i18n.intlify.dev/

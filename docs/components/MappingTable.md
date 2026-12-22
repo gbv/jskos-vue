@@ -39,9 +39,12 @@ The table is based on [vue-flexible-table](https://www.npmjs.com/package/vue-fle
 
 ## Example
 
+
+
+::: sfc
 <script setup>
 import { ref, watch } from "vue"
-import { MappingTable } from "../../src/index.js"
+import { MappingTable } from "jskos-vue"
 
 const mappings = ref([])
 const apiurl = ref("https://coli-conc.gbv.de/api/mappings?limit=10")
@@ -60,10 +63,10 @@ const selectMapping = item => {
 }
 </script>
 
-::: component-view
+<template>
 <input v-model.lazy="apiurl" type="text" placeholder="API request URL" style="width: 100%" />
 <button @click="load">load</button>
 <mapping-table :mappings="mappings" :show-labels="true" @click="selectMapping"/>
-
 <mapping-table :mappings="mappings" :show-labels="true" :fields="['type:10','toScheme:15','to:75']" :header="false"/>
+</template>
 :::

@@ -47,34 +47,23 @@ All available types are selected initially and reset when `types` changes. Local
 
 This example provides a custom search function (results come from local data in this case).
 
-::: component-view
 <script setup>
-import ItemSuggest from "../../src/components/ItemSuggest.vue"
+import { ItemSuggest } from "jskos-vue"
 import { cdk } from "cocoda-sdk"
-import * as utils from "../../src/utils.js"
 import { ref, onMounted } from "vue"
 
 const registry = ref(null)
 const bartocRegistry = ref(null)
 onMounted(() => {
-  registry.value = cdk.initializeRegistry({
-    provider: "ConceptApi",
-    api: "https://coli-conc.gbv.de/api/",
-  })
-  bartocRegistry.value = cdk.initializeRegistry({
-    provider: "ConceptApi",
-    api: "https://bartoc.org/api/",
-  })
+  registry.value = cdk.initializeRegistry({ provider: "ConceptApi", api: "https://coli-conc.gbv.de/api/" })
+  bartocRegistry.value = cdk.initializeRegistry({ provider: "ConceptApi", api: "https://bartoc.org/api/" })
 })
+const scheme = { uri: "http://dewey.info/scheme/edition/e23/", license: [{ uri: "http://creativecommons.org/licenses/by-nc-nd/3.0/" }] }
+</script>
 
-const scheme = {
-  uri: "http://dewey.info/scheme/edition/e23/",
-  license: [
-    {
-      uri: "http://creativecommons.org/licenses/by-nc-nd/3.0/"
-    }
-  ],
-}
+::: sfc
+<script setup>
+import { ItemSuggest } from "jskos-vue"
 
 // Custom data and search function
 const data = [
@@ -110,6 +99,29 @@ const searchPokemon = async (query) => {
   return result
 }
 
+</script>
+
+<template>
+<item-suggest :search="searchPokemon" />
+</template>
+:::
+
+### Search local options
+
+```vue
+<item-suggest :options="languageOptions" />
+```
+
+### Filter local options by type
+
+All three options contain "Berlin", so the checkboxes directly demonstrate
+the type filter.
+
+::: sfc
+<script setup>
+import { ref } from "vue"
+import { ItemSuggest } from "jskos-vue"
+
 const selectedUri = ref("")
 const types = [
   {
@@ -144,31 +156,14 @@ const options = [
 ]
 </script>
 
-
-<item-suggest
-  :search="searchPokemon" />
-
-:::
-
-### Search local options
-
-```vue
-<item-suggest :options="languageOptions" />
-```
-
-### Filter local options by type
-
-All three options contain "Berlin", so the checkboxes directly demonstrate
-the type filter.
-
-::: component-view
+<template>
 <item-suggest
   :options="options"
   :types="types"
   placeholder="Search for Berlin…"
   @select="selectedUri = $event.uri" />
-
-Selected URI: {{ selectedUri || "none" }}
+<p>Selected URI: {{ selectedUri || "none" }}</p>
+</template>
 :::
 
 

@@ -19,11 +19,12 @@ overlay text is visible.
 
 ## Examples
 
-::: component-view
+::: sfc
 <script setup>
-import LoadingIndicator from "../../src/components/LoadingIndicator.vue"
+import { LoadingIndicator } from "jskos-vue"
 </script>
 
+<template>
 <ul>
   <li v-for="size in ['sm', 'md', 'lg', 'xl']" :key="size">
     {{ size }}: <loading-indicator :size="size" />
@@ -35,9 +36,9 @@ import LoadingIndicator from "../../src/components/LoadingIndicator.vue"
     Custom accessible text: <loading-indicator text="Starting app…" />
   </li>
 </ul>
-
 <div style="position: relative; min-height: 7rem; border: 1px solid var(--jskos-vue-border-color);">
   <p>Content being loaded</p>
   <loading-indicator overlay />
 </div>
+</template>
 :::

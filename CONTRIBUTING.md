@@ -25,20 +25,20 @@ npm run docs:dev
 
 ## Documentation and examples
 
-Each of the component as well as each utility method has its own documentation file in `docs/components/` and `docs/utilities/` respectively. Those files include practical examples which also function as a way to develop a component. In each file, you can have one `<script setup>` block that initializes the Vue/JS part of the page. Any variables defined in that block will be available to use in the template. You can use components and other Vue template structures right in the Markdown file. You can also define a `<style>` block if necessary. Note that this only works because VitePress handles these blocks separately from the rest of the Markdown content!
+Each component and utility has its own documentation file in `docs/components/` or `docs/utilities/`. Interactive examples use `::: sfc` blocks containing a standalone Vue `<script setup>` and `<template>`. Each block has its own state. Avoid blank lines inside the template: the current plugin can otherwise leave template content outside the example. Page-level scripts and styles can still be used by other Markdown content.
 
-You should include the components via a relative path and you can also include any dependencies like you normally would:
+Use the public package imports in examples. The documentation configuration maps `jskos-vue` to the local source during development and builds:
 
 ```html
 <script setup>
-import { ItemDetails } from "../../src/components"
+import { ItemDetails } from "jskos-vue"
 import * as jskos from "jskos-tools"
 import { reactive } from "vue"
 // ...
 </script>
 ```
 
-For the code block that shows users how to replicate the example, please replace `import { ItemDetails } from "../../src/components"` with `import { ItemDetails } from "jskos-vue"`. Also, the template part of the example needs to be enclosed in a `<template>` tag (only in the code block!) so that it is possible to copy-paste the example into a SFC `.vue` file.
+Examples that use Vue I18n, external APIs, or page-level CSS should state those prerequisites alongside the example.
 
 Documentation build:
 

@@ -13,15 +13,19 @@ Replacement for the `<a>` element that automatically links the URL if it starts 
 
 ## Example
 
+
+
+::: sfc
 <script setup>
-import { AutoLink } from "../../src/index.js"
+import { AutoLink } from "jskos-vue"
 </script>
 
-::: component-view
+<template>
 <ul>
   <li>URL without text: <auto-link href="https://coli-conc.gbv.de" /></li>
   <li>URL with text (via prop): <auto-link href="https://coli-conc.gbv.de" text="coli-conc" /></li>
   <li>URL with text (via slot): <auto-link href="https://coli-conc.gbv.de">coli-conc</auto-link></li>
   <li>Not a URL (show as text): <auto-link href="some text" /></li>
 </ul>
+</template>
 :::
